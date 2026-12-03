@@ -1,35 +1,58 @@
 # SPDX-License-Identifier: MIT
-"""Late Line, Big Laugh entry (Akun 1) — one funny late-for-work excuse.
+"""Late Line, Big Laugh entry (Akun 1).
 
-Writes a single line to entry.txt in MAKEFUN_OUTPUT_DIR (or /output).
-Pure stdlib, no network, no clock, no randomness: same bytes every run.
+One funny late-for-work excuse, written to entry.txt under
+MAKEFUN_OUTPUT_DIR (or /output when unset). Pure stdlib, no network,
+no clock, no randomness: identical bytes on every run.
 
-Why this line: first person, one concrete scene, three beats of
-escalation (bus breaks, replacement breaks, driver gives up too), and
-the twist lands on the last words — a deadpan reframe, no exclamation,
-nothing after the punchline. 125 characters, inside the 1-140 gate.
+Formula top-1 (§1): 2 short staccato sentences, setup -> beat ->
+punch on the last clause, hyper-specific details (Bus 47, 7:12,
+Gary the driver), zero em-dashes, concrete incident, no explaining
+after the punchline. 127 characters.
 """
 
-import os
 from pathlib import Path
+import os
 
-LINE = "Sorry I'm late — the bus broke down, the replacement bus broke down, and the driver is now walking with us out of solidarity."
+SENTENCES = [
+    "Sorry I'm late.",
+    "Bus 47 broke down at 7:12, the replacement died too, "
+    "and Gary the driver just shrugged and walked home with us.",
+]
 
-MAX_CHARS = 140
+LIMIT = 140
 
 
-def main():
-    if not 1 <= len(LINE) <= MAX_CHARS:
-        raise ValueError("entry must be 1-%d chars, got %d" % (MAX_CHARS, len(LINE)))
-    if LINE.strip() == "":
+def compose(sentences):
+    return " ".join(sentences)
+
+
+def ensure_valid(text):
+    size = len(text)
+    if size < 1 or size > LIMIT:
+        raise ValueError("entry must be 1-%d chars, got %d" % (LIMIT, size))
+    if text.strip() == "":
         raise ValueError("entry must not be only whitespace")
-    out = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
-    out.mkdir(parents=True, exist_ok=True)
-    data = LINE.encode("utf-8")
-    target = out / "entry.txt"
+
+
+def destination():
+    return Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
+
+
+def emit(text):
+    data = text.encode("utf-8")
+    folder = destination()
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "entry.txt"
     target.write_bytes(data)
     if target.read_bytes() != data:
         raise RuntimeError("entry.txt on disk differs from the entry")
+
+
+def main():
+    line = compose(SENTENCES)
+    ensure_valid(line)
+    emit(line)
 
 
 if __name__ == "__main__":
